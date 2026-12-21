@@ -5,7 +5,10 @@ export default function SettingsForm({ id, name, company, email }: { id: string;
   const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); const f = new FormData(e.currentTarget);
-    const { error } = await supabaseBrowser().from("fx_profiles").upsert({ id, email, full_name: f.get("name"), company: f.get("company") }, { onConflict: "id" });
+    const sb = supabaseBrowser(); const vals = { full_name: f.get("name"), company: f.get("company") };
+    let { data, error } = await sb.from("fx_profiles").update(vals).eq("id", id).select("id");
+    // Accounts created before FundExtract was installed have no profile row yet.
+    if (!error && (data ?? []).length === 0) ({ error } = await sb.from("fx_profiles").insert({ id, email, ...vals }));
     setBusy(false); setMsg(error ? "Save failed: " + error.message : "Profile saved.");
   }
   async function pw(e: React.FormEvent<HTMLFormElement>) {
